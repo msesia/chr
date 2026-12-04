@@ -150,7 +150,7 @@ class HistogramAccumulator:
             j_star = np.max(j_star_idx)
             S = S_grid[j_star]
 
-        bands[:,0] = self.breaks[S[:,0]-1]
+        bands[:,0] = self.breaks[np.maximum(S[:,0]-1, 0)]
         bands[:,1] = self.breaks[S[:,-1]]
 
         return S, bands
@@ -165,7 +165,7 @@ class HistogramAccumulator:
         for j in tqdm(range(len(self.alpha_grid)), disable=(not verbose)):
             alpha = self.alpha_grid[j]
             S = S_grid[j]
-            band_left = self.breaks[S[:,0]-1]
+            band_left = self.breaks[np.maximum(S[:,0]-1, 0)]
             band_right = self.breaks[S[:,-1]]
             idx_inside = np.where((Y>=band_left)*(Y<=band_right))[0]
             if len(idx_inside)>0:

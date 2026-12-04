@@ -17,9 +17,6 @@ def find_nearest(a, a0):
 # CQR error function
 class QR_errfun():
   """Calculates conformalized quantile regression error.
-  Conformity scores:
-  .. math::
-  max{\hat{q}_low - y, y - \hat{q}_high}
   """
   def __init__(self):
     super(QR_errfun, self).__init__()

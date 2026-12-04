@@ -4,8 +4,8 @@ import rpy2.robjects.numpy2ri as n2r
 import numpy as np
 from scipy.stats.mstats import mquantiles
 
-# Activate R interface
-n2r.activate()
+# Numpy <-> R conversion (replaces the removed n2r.activate())
+_np_cv = ro.default_converter + n2r.converter
 
 class QRF:
     """ Quantile random forests (implemented in R)
@@ -28,13 +28,14 @@ class QRF:
         self.verbose = verbose
         
         self.r = ro.r
-        self.r.library('quantregForest')
+        with _np_cv.context():
+            self.r.library('quantregForest')
 
     def fit(self, X, Y, return_loss=None):
-        self.r('set.seed')(self.random_state)
-    
-        self.forest = self.r['quantregForest'](X, Y, ntree=self.n_estimators, nodesize=self.min_samples_leaf,
-                                               nthreads=self.nthreads, **{'do.trace':self.verbose})
+        with _np_cv.context():
+            self.r('set.seed')(self.random_state)
+            self.forest = self.r['quantregForest'](X, Y, ntree=self.n_estimators, nodesize=self.min_samples_leaf,
+                                                   nthreads=self.nthreads, **{'do.trace':self.verbose})
 
 
     def predict(self, X):
@@ -48,7 +49,8 @@ class QRF:
         """
 
         # Sample from posterior distribution learnt by BART
-        pred = np.array(self.r['predict'](self.forest, X, what=self.quantiles))
+        with _np_cv.context():
+            pred = np.array(self.r['predict'](self.forest, X, what=self.quantiles))
         
         return pred
     
@@ -69,10 +71,12 @@ class QBART:
         self.quantiles = quantiles
 
         self.r = ro.r
-        self.r.library('BART')
+        with _np_cv.context():
+            self.r.library('BART')
 
     def fit(self, X, Y, return_loss=None):
-        self.posterior = self.r['gbart'](X, Y, nskip=200, ndpost=1000)
+        with _np_cv.context():
+            self.posterior = self.r['gbart'](X, Y, nskip=200, ndpost=1000)
 
 
     def predict(self, X):
@@ -86,7 +90,8 @@ class QBART:
         """
 
         # Sample from posterior distribution learnt by BART
-        post_samples = np.array(self.r['predict'](self.posterior, X))
+        with _np_cv.context():
+            post_samples = np.array(self.r['predict'](self.posterior, X))
         pred = mquantiles(post_samples, prob=self.quantiles, axis=0).T
 
         return pred

@@ -1,14 +1,13 @@
 import torch
 import torch.nn as nn
 import torch.optim as optim
-import torch.tensor as tensor
 from torch.utils.data import DataLoader
 
 import six
 import sys
 sys.modules['sklearn.externals.six'] = six
 
-from skgarden import RandomForestQuantileRegressor
+from quantile_forest import RandomForestQuantileRegressor
 
 from sklearn.model_selection import train_test_split
 from tqdm.autonotebook import tqdm
@@ -317,12 +316,9 @@ class QRF:
         -------
         ret_val : numpy array of predicted labels (n)
         """
-        quantiles = self.quantiles.cpu()
-        ret_val = np.zeros((X.shape[0], len(quantiles)))
-        print("Predicting RF quantiles:")
-        for i in tqdm(range(len(quantiles))):
-            ret_val[:,i] = self.model.predict(X,quantile=100*quantiles[i])
-        return ret_val
+        quantiles = self.quantiles.cpu().numpy().tolist()
+        ret_val = self.model.predict(X, quantiles=quantiles)
+        return np.asarray(ret_val).reshape(X.shape[0], len(quantiles))
     
     def get_quantiles(self):
         return self.quantiles.cpu().numpy()
